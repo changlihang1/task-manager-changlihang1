@@ -12,8 +12,8 @@ const { createClient } = require('@supabase/supabase-js');
 //   ② anon public key    → 填到 SUPABASE_ANON_KEY（eyJ 开头的一长串）
 // 部署到 Vercel 时也可以在 Environment Variables 里配置同名变量，代码会自动优先读环境变量
 // ============================================================================
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://请替换成你的项目地址.supabase.co'; // ①
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '请替换成你的anon-public-key';      // ②
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://sobxecfvvzkczmumruhp.supabase.co'; // ①
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_9HLx9L4Aapo3cexUKDGLGA_AJFz98Wl'; // ②
 // ============================================================================
 
 const PRIORITIES = ['高', '中', '低'];

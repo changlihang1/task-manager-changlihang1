@@ -50,6 +50,11 @@ drop policy if exists "anon_all_tasks" on public.tasks;
 create policy "anon_all_tasks" on public.tasks
   for all to anon, authenticated
   using (true) with check (true);
+
+-- 5. 给 anon 角色发表权限（新版 Supabase 建表后默认不自动授权，漏了会报 42501 permission denied）
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.tasks to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
 ```
 
 验证：左侧 **Table Editor** → 点开 `tasks` 表，应能看到 `id / title / priority / completed / created_at` 五个字段。
