@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智能任务管理系统</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --brand: #4f6ef7;
+    --brand-dark: #3b55d9;
+    --text: #1f2430;
+    --sub: #7c8698;
+    --line: #e8ebf2;
+    --bg: #f5f7fb;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 16px 60px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container { width: 100%; max-width: 720px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 24px; }
+  header h1 { font-size: 24px; font-weight: 600; letter-spacing: 0.5px; }
+  header p { margin-top: 8px; font-size: 13px; color: var(--sub); }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 6px 24px rgba(30, 42, 80, 0.06);
+    padding: 20px;
+  }
+
+  /* ---------- 添加任务 ---------- */
+  .add-form { display: flex; gap: 10px; flex-wrap: wrap; }
+  .add-form input[type="text"] {
+    flex: 1 1 240px;
+    min-width: 0;
+    height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .add-form input[type="text"]:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(79, 110, 247, 0.12);
+  }
+  .add-form select {
+    height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+    color: var(--text);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+    cursor: pointer;
+  }
+  .add-form button {
+    height: 44px;
+    padding: 0 22px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--brand);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+  }
+  .add-form button:hover { background: var(--brand-dark); }
+  .add-form button:active { transform: scale(0.98); }
+
+  /* ---------- 筛选 ---------- */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 22px 4px 12px;
+    flex-wrap: wrap;
+  }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-btn {
+    height: 32px;
+    padding: 0 14px;
+    font-size: 13px;
+    color: var(--sub);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .filter-btn:hover { color: var(--brand); border-color: #c9d3ff; }
+  .filter-btn.active {
+    color: #fff;
+    background: var(--brand);
+    border-color: var(--brand);
+  }
+  .stat { font-size: 13px; color: var(--sub); }
+
+  /* ---------- 任务列表 ---------- */
+  .list { display: flex; flex-direction: column; gap: 10px; }
+
+  .task {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    transition: box-shadow .15s, border-color .15s;
+  }
+  .task:hover { border-color: #d5dcf0; box-shadow: 0 4px 14px rgba(30, 42, 80, 0.05); }
+
+  .task-main { flex: 1; min-width: 0; }
+  .task-title {
+    font-size: 15px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .task.done .task-title {
+    text-decoration: line-through;
+    color: #a6adbb;
+  }
+  .task-meta { margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+
+  .tag {
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  .tag-高 { color: #d93a34; background: #fdecec; }
+  .tag-中 { color: #b8791b; background: #fdf3e2; }
+  .tag-低 { color: #2f7d63; background: #e8f6f0; }
+
+  .time { font-size: 12px; color: #b3bac6; }
+
+  .task-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-sm {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--sub);
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .btn-sm:hover { color: var(--brand); border-color: #c9d3ff; }
+  .btn-danger:hover { color: #d93a34; border-color: #f6c8c6; background: #fdf5f5; }
+
+  .empty {
+    padding: 48px 16px;
+    text-align: center;
+    color: var(--sub);
+    font-size: 14px;
+    background: #fff;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+  }
+  .empty strong { display: block; font-size: 15px; color: var(--text); margin-bottom: 6px; }
+
+  /* ---------- 提示条 ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translate(-50%, 20px);
+    max-width: 88vw;
+    padding: 11px 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #fff;
+    background: rgba(31, 36, 48, 0.92);
+    border-radius: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s, transform .25s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { background: #c9382f; }
+
+  @media (max-width: 560px) {
+    body { padding: 20px 12px 40px; }
+    header h1 { font-size: 20px; }
+    .add-form input[type="text"] { flex: 1 1 100%; }
+    .add-form select, .add-form button { flex: 1; }
+    .task { flex-wrap: wrap; gap: 10px; }
+    .task-actions { width: 100%; }
+    .task-actions .btn-sm { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>智能任务管理系统</h1>
+    <p>数据存在 Supabase 云端，换设备打开也能看到同一份任务</p>
+  </header>
+
+  <div class="card">
+    <div class="add-form">
+      <input id="title" type="text" maxlength="200" placeholder="今天要做什么？输入任务标题…" autocomplete="off" />
+      <select id="priority">
+        <option value="高">高优先级</option>
+        <option value="中" selected>中优先级</option>
+        <option value="低">低优先级</option>
+      </select>
+      <button id="addBtn" type="button">添加任务</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters">
+        <button class="filter-btn active" data-filter="全部">全部</button>
+        <button class="filter-btn" data-filter="高">高</button>
+        <button class="filter-btn" data-filter="中">中</button>
+        <button class="filter-btn" data-filter="低">低</button>
+      </div>
+      <div class="stat" id="stat"></div>
+    </div>
+
+    <div class="list" id="list"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const listEl = document.getElementById('list');
+  const statEl = document.getElementById('stat');
+  const titleEl = document.getElementById('title');
+  const priorityEl = document.getElementById('priority');
+  const addBtn = document.getElementById('addBtn');
+  const toastEl = document.getElementById('toast');
+
+  let currentFilter = '全部';
+  let loading = false;
+
+  // ---------- 小工具 ----------
+  function toast(msg, isError = false) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show' + (isError ? ' error' : '');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { toastEl.className = 'toast' + (isError ? ' error' : ''); }, 3200);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+  }
+
+  function formatTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const p = n => String(n).padStart(2, '0');
+    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function priorityText(p) {
+    return '优先级：' + p;
+  }
+
+  async function api(url, options) {
+    const res = await fetch(url, options);
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok) throw new Error((data && data.error) || `请求失败（${res.status}）`);
+    return data;
+  }
+
+  // ---------- 渲染 ----------
+  function render(tasks) {
+    const total = tasks.length;
+    const done = tasks.filter(t => t.completed).length;
+    statEl.textContent = total ? `共 ${total} 条，已完成 ${done} 条` : '';
+
+    if (!total) {
+      const hint = currentFilter === '全部'
+        ? '还没有任务，在上面输入框添加第一条吧'
+        : `当前「${currentFilter}优先级」筛选下没有任务`;
+      listEl.innerHTML = `<div class="empty"><strong>暂无任务</strong>${hint}</div>`;
+      return;
+    }
+
+    listEl.innerHTML = tasks.map(t => `
+      <div class="task${t.completed ? ' done' : ''}" data-id="${t.id}">
+        <div class="task-main">
+          <div class="task-title">${escapeHtml(t.title)}</div>
+          <div class="task-meta">
+            <span class="tag tag-${escapeHtml(t.priority)}">${escapeHtml(priorityText(t.priority))}</span>
+            <span class="time">${formatTime(t.created_at)}</span>
+          </div>
+        </div>
+        <div class="task-actions">
+          <button class="btn-sm toggle" data-id="${t.id}" data-completed="${t.completed}">
+            ${t.completed ? '↩ 标为未完成' : '✓ 完成'}
+          </button>
+          <button class="btn-sm btn-danger delete" data-id="${t.id}">删除</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ---------- 加载列表 ----------
+  async function load() {
+    if (loading) return;
+    loading = true;
+    try {
+      const q = currentFilter === '全部' ? '' : `?priority=${encodeURIComponent(currentFilter)}`;
+      const tasks = await api('/api/tasks' + q);
+      render(Array.isArray(tasks) ? tasks : []);
+    } catch (err) {
+      listEl.innerHTML = `<div class="empty"><strong>加载失败</strong>${escapeHtml(err.message)}</div>`;
+      statEl.textContent = '';
+      toast(err.message, true);
+    } finally {
+      loading = false;
+    }
+  }
+
+  // ---------- 添加 ----------
+  async function addTask() {
+    const title = titleEl.value.trim();
+    if (!title) {
+      toast('请先输入任务标题', true);
+      titleEl.focus();
+      return;
+    }
+    addBtn.disabled = true;
+    addBtn.textContent = '添加中…';
+    try {
+      await api('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, priority: priorityEl.value })
+      });
+      titleEl.value = '';
+      titleEl.focus();
+      toast('添加成功');
+      await load();
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      addBtn.disabled = false;
+      addBtn.textContent = '添加任务';
+    }
+  }
+
+  // ---------- 事件绑定 ----------
+  addBtn.addEventListener('click', addTask);
+  titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      load();
+    });
+  });
+
+  listEl.addEventListener('click', async e => {
+    const toggleBtn = e.target.closest('.toggle');
+    const deleteBtn = e.target.closest('.delete');
+
+    // 切换完成状态
+    if (toggleBtn) {
+      const id = toggleBtn.dataset.id;
+      const next = toggleBtn.dataset.completed !== 'true';
+      toggleBtn.disabled = true;
+      try {
+        await api('/api/tasks/' + id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ completed: next })
+        });
+        await load();
+      } catch (err) {
+        toast(err.message, true);
+        toggleBtn.disabled = false;
+      }
+      return;
+    }
+
+    // 删除
+    if (deleteBtn) {
+      const id = deleteBtn.dataset.id;
+      if (!confirm('确定删除这条任务吗？')) return;
+      deleteBtn.disabled = true;
+      try {
+        await api('/api/tasks/' + id, { method: 'DELETE' });
+        toast('已删除');
+        await load();
+      } catch (err) {
+        toast(err.message, true);
+        deleteBtn.disabled = false;
+      }
+    }
+  });
+
+  load();
+</script>
+</body>
+</html>
